@@ -95,6 +95,50 @@ jobs:
           mkdir single
           mv build/cpacs-doc.html single/
 
+      # How far TiGL lags behind the published CPACS documentation: the schema
+      # TiGL's main branch generates its classes from, compared with CPACS
+      # develop (the branch the CPACS site is built from). Old is TiGL, new is
+      # develop, so "added" reads as "not yet in TiGL".
+      - name: Check out CPACS develop
+        uses: actions/checkout@v4
+        with:
+          repository: DLR-SL/CPACS
+          ref: develop
+          path: cpacs-develop
+          sparse-checkout: schema
+          sparse-checkout-cone-mode: false
+
+      - name: Check out the schema TiGL uses
+        uses: actions/checkout@v4
+        with:
+          repository: DLR-SC/tigl
+          ref: main
+          path: tigl
+          sparse-checkout: cpacs_gen_input/cpacs_schema.xsd
+          sparse-checkout-cone-mode: false
+
+      - name: Draw the changes from TiGL's schema to CPACS develop
+        run: |
+          uv run cpacs-doc diff tigl/cpacs_gen_input/cpacs_schema.xsd cpacs-develop/schema/cpacs_schema.xsd \
+            -o build/tigl-diff \
+            --old-label "TiGL main@$(git -C tigl rev-parse --short=7 HEAD)" \
+            --new-label "CPACS develop@$(git -C cpacs-develop rev-parse --short=7 HEAD)"
+          # Over 100 MB of machine-readable data that the page does not need:
+          # diff.html carries its own copy.
+          rm build/tigl-diff/diff.json
+          cp build/tigl-diff/summary.md "$GITHUB_STEP_SUMMARY"
+          # Reachable as tigl-diff/ and linked from the start page.
+          printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=diff.html"><a href="diff.html">diff.html</a>\n' > build/tigl-diff/index.html
+          python3 - <<'EOF'
+          from pathlib import Path
+          index = Path("build/index.html")
+          page = index.read_text(encoding="utf-8")
+          anchor = '<ul class="cd-type-index">'
+          assert anchor in page, "no type index on the start page"
+          link = '<p><a href="tigl-diff/diff.html">Changes from the schema TiGL uses to CPACS develop</a></p>'
+          index.write_text(page.replace(anchor, link + anchor, 1), encoding="utf-8")
+          EOF
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build
