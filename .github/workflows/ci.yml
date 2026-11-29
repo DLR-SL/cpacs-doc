@@ -67,7 +67,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: DLR-SL/CPACS
-          ref: improveDocs
+          # The branch the published CPACS documentation is built from.
+          ref: develop
           path: cpacs
           # Only the two directories the extractor reads; the full repository is
           # over 100 MB, most of it documentation binaries.
@@ -96,18 +97,9 @@ jobs:
           mv build/cpacs-doc.html single/
 
       # How far TiGL lags behind the published CPACS documentation: the schema
-      # TiGL's main branch generates its classes from, compared with CPACS
-      # develop (the branch the CPACS site is built from). Old is TiGL, new is
-      # develop, so "added" reads as "not yet in TiGL".
-      - name: Check out CPACS develop
-        uses: actions/checkout@v4
-        with:
-          repository: DLR-SL/CPACS
-          ref: develop
-          path: cpacs-develop
-          sparse-checkout: schema
-          sparse-checkout-cone-mode: false
-
+      # TiGL's main branch generates its classes from, compared with the CPACS
+      # develop checked out above. Old is TiGL, new is develop, so "added"
+      # reads as "not yet in TiGL".
       - name: Check out the schema TiGL uses
         uses: actions/checkout@v4
         with:
@@ -119,10 +111,10 @@ jobs:
 
       - name: Draw the changes from TiGL's schema to CPACS develop
         run: |
-          uv run cpacs-doc diff tigl/cpacs_gen_input/cpacs_schema.xsd cpacs-develop/schema/cpacs_schema.xsd \
+          uv run cpacs-doc diff tigl/cpacs_gen_input/cpacs_schema.xsd cpacs/schema/cpacs_schema.xsd \
             -o build/tigl-diff \
             --old-label "TiGL main@$(git -C tigl rev-parse --short=7 HEAD)" \
-            --new-label "CPACS develop@$(git -C cpacs-develop rev-parse --short=7 HEAD)"
+            --new-label "CPACS develop@$(git -C cpacs rev-parse --short=7 HEAD)"
           # Over 100 MB of machine-readable data that the page does not need:
           # diff.html carries its own copy.
           rm build/tigl-diff/diff.json
@@ -231,9 +223,8 @@ jobs:
 
   preview:
     # A preview of the generated documentation, not a release. It tracks
-    # improveDocs, the branch the documentation work is happening on, so it
-    # shows the schema as that work leaves it rather than any published
-    # version.
+    # CPACS develop, the branch the published CPACS documentation is built
+    # from, so it shows what this version of cpacs-doc makes of it.
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     needs: schema
