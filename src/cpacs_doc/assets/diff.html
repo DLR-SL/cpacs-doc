@@ -369,7 +369,41 @@ svg.dg { display: block; font-family: var(--face-text); }
     });
     return (n._t = t);
   }
-  function find(path) { for (var i = 0; i < byId.length; i++) if (byId[i].path === path) return byId[i]; return null; }
+  /* Unchanged subtrees are not in the tree: a node with nothing changed below carries only
+   * their size (h). When it is drawn or opened, its children grow from the skeleton of its
+   * type (D.skeleton, children once per type), one level at a time. */
+  var SK = D.skeleton || {};
+  function grow(n) {
+    if (n.grown || n.k.length || !n.h || n.s === "add" || n.s === "del" || n.s === "mvd") return;
+    var e = SK[n.t];
+    n.grown = true;
+    if (!e) return;
+    if (typeof e.gc === "number") e.gc = POOL[e.gc];
+    if (!n.gc && e.gc) n.gc = e.gc;
+    n.k = e.k.map(function (c) {
+      var m = { n: c[0], t: c[1], o: c[2], s: "same", k: [], gp: c[4], c: 0 };
+      if (c[3] !== null) m.d = POOL[c[3]];
+      if (c[5]) m.h = c[5];
+      m.id = seq++; byId[m.id] = m; m.parent = n; m.path = n.path + "/" + m.n;
+      return m;
+    });
+  }
+  // Below a node with nothing changed, every child is shown when it is opened: the filters
+  // and "Show unchanged siblings" are about changes, and there are none to pick from.
+  function shown(c, parent) {
+    if (parent && !changed(parent)) return true;
+    return (showCtx && !minCx || changed(c)) && passes(c);
+  }
+  function find(path) {
+    for (var i = 0; i < byId.length; i++) if (byId[i].path === path) return byId[i];
+    var parts = path.split("/").slice(1), n = root;
+    if (parts[0] !== root.n) return null;
+    for (var j = 1; j < parts.length && n; j++) {
+      grow(n);
+      n = n.k.filter(function (c) { return c.n === parts[j] && c.s !== "mvd"; })[0] || null;
+    }
+    return n;
+  }
   function partner(n) {
     if (!n.ren || !n.parent) return null;
     for (var i = 0; i < n.parent.k.length; i++) {
@@ -514,7 +548,8 @@ svg.dg { display: block; font-family: var(--face-text); }
   }
   function visibleKids(n, side) {
     if (!expanded.has(n.id)) return [];
-    return n.k.filter(function (c) { return onSide(c, side) && (showCtx && !minCx || changed(c)) && passes(c); });
+    grow(n);
+    return n.k.filter(function (c) { return onSide(c, side) && shown(c, n); });
   }
   // An anonymous type is labelled with its base, as in the documentation: its synthetic
   // name (ownerType/element) says where it was declared, the base what may be written there.
@@ -645,8 +680,10 @@ svg.dg { display: block; font-family: var(--face-text); }
     return { w: Math.ceil(Math.max(tw(n.n, FN) + markRoom(n), L.t ? tw(L.t, FT) : 0) + 26), h: L.t ? H2 : H1, L: L };
   }
   function rowsOf(a, b) {
-    var ka = a && (expanded.has(a.id) || (b && expanded.has(b.id))) ? a.k.filter(function (c) { return onSide(c, "old") && (showCtx && !minCx || changed(c)) && passes(c); }) : [];
-    var kb = b && (expanded.has(b.id) || (a && expanded.has(a.id))) ? b.k.filter(function (c) { return onSide(c, "new") && (showCtx && !minCx || changed(c)) && passes(c); }) : [];
+    if (a) grow(a);
+    if (b) grow(b);
+    var ka = a && (expanded.has(a.id) || (b && expanded.has(b.id))) ? a.k.filter(function (c) { return onSide(c, "old") && shown(c, a); }) : [];
+    var kb = b && (expanded.has(b.id) || (a && expanded.has(a.id))) ? b.k.filter(function (c) { return onSide(c, "new") && shown(c, b); }) : [];
     var rows = [], used = new Set();
     var byName = {}; kb.forEach(function (c) { byName[c.n] = c; });
     ka.forEach(function (c) {
@@ -791,6 +828,7 @@ svg.dg { display: block; font-family: var(--face-text); }
       var r = el("text", { x: 0, y: p.h + (L.oo || (p.side !== "merged" && n.oo) ? 22 : 10) }, g);
       under.forEach(function (u, i) { var ts = el("tspan", { class: u[0] }, r); ts.textContent = (i ? "  " : "") + u[1]; });
     }
+    grow(n);
     var kids = n.k.filter(function (c) { return onSide(c, p.side); });
     if (kids.length) {
       var open = expanded.has(n.id);
@@ -807,6 +845,7 @@ svg.dg { display: block; font-family: var(--face-text); }
           });
           var nb = brk(n) - (n.cx === "break" ? 1 : 0);
           if (nb) { var bb = el("text", { class: "badge brk", x: bx, y: by }, g); bb.textContent = "!" + nb; }
+          if (!changed(n) && n.h) { var hs = el("text", { class: "badge same", x: bx, y: by }, g); hs.textContent = n.h + (n.h === 1 ? " node" : " nodes"); }
         } else { var b2 = el("text", { class: "badge " + n.s, x: bx, y: by }, g); var cnt = countAll(n); b2.textContent = cnt + (cnt === 1 ? " node" : " nodes"); }
       }
     } else if (n.h) {
@@ -874,6 +913,7 @@ svg.dg { display: block; font-family: var(--face-text); }
     kbSide = g.__side;
     var n = g.__n, box = boxOf(n); if (!box) return;
     if (selected !== n) selectNode(n);   // the box Tab landed on becomes the selection
+    grow(n);
     var open = expanded.has(n.id), hasKids = n.k.some(function (c) { return onSide(c, kbSide); });
     switch (e.key) {
       case "ArrowDown": moveTo((vertical(box, 1) || {}).n); break;
@@ -1001,7 +1041,8 @@ svg.dg { display: block; font-family: var(--face-text); }
     var tc = D.typeChanges[n.t];
     if (tc && tc.length) h += "<dt>Inside the type</dt><dd>" + tc.map(function (s) { return '<div class="inside">' + esc(s) + "</div>"; }).join("") + "</dd>";
     h += allowedValues(n);
-    if (n.k.length && n.s !== "add" && n.s !== "del") { var t = tally(n); h += '<dt>Below</dt><dd><span class="k-add">+' + t.add + '</span> <span class="k-del">−' + t.del + '</span> <span class="k-mod">~' + t.mod + "</span></dd>"; }
+    if (!changed(n) && n.h) h += "<dt>Below</dt><dd>" + n.h + (n.h === 1 ? " node" : " nodes") + ", unchanged</dd>";
+    else if (n.k.length && n.s !== "add" && n.s !== "del") { var t = tally(n); h += '<dt>Below</dt><dd><span class="k-add">+' + t.add + '</span> <span class="k-del">−' + t.del + '</span> <span class="k-mod">~' + t.mod + "</span></dd>"; }
     if (n.od !== undefined) h += "<dt>Documentation</dt><dd>" + wordDiff(n.od || "", n.d || "") + "</dd>";
     else if (n.d) h += "<dt>Documentation</dt><dd>" + esc(n.d) + "</dd>";
     if (SERVED) h += decisionControls(n);

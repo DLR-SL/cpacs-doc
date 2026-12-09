@@ -288,6 +288,9 @@ places. A bar at the top shows what the changes mean for existing files
 (breaking, to review, compatible) and sets the filter; the details of the selected
 node stand beside the diagram. The arrow keys walk the diagram as in the viewer;
 Shift+Home goes to the root, Escape goes back step by step.
+Every node opens down to the leaves, unchanged ones too: the page holds the
+children of each type once and grows an unchanged subtree from them when it is
+opened, so it costs a few hundred kilobytes rather than a copy of every place.
 An element with an inline (anonymous) type is labelled with the type's base, as
 in the documentation, and a change inside that type — say a new enumeration
 value — marks the element itself as changed. The details list the allowed values

@@ -6,6 +6,7 @@
   <xsd:complexType name="cpacsType">
     <xsd:annotation><xsd:documentation>Root type</xsd:documentation></xsd:annotation>
     <xsd:sequence>
+      <xsd:element name="stable" type="stableType" minOccurs="0"><xsd:annotation><xsd:documentation>Unchanged</xsd:documentation></xsd:annotation></xsd:element>
       <xsd:element name="caseA" type="caseType"><xsd:annotation><xsd:documentation>Case A</xsd:documentation></xsd:annotation></xsd:element>
       <xsd:element name="caseB" type="caseType" minOccurs="0"><xsd:annotation><xsd:documentation>Case B</xsd:documentation></xsd:annotation></xsd:element>
       <xsd:element name="legacy" type="legacyType" minOccurs="0"><xsd:annotation><xsd:documentation>Goes away</xsd:documentation></xsd:annotation></xsd:element>
@@ -74,5 +75,17 @@
       <xsd:element name="b1" type="xsd:double"><xsd:annotation><xsd:documentation>b1</xsd:documentation></xsd:annotation></xsd:element>
       <xsd:element name="b2" type="xsd:double"><xsd:annotation><xsd:documentation>b2</xsd:documentation></xsd:annotation></xsd:element>
     </xsd:sequence>
+  </xsd:complexType>
+  <xsd:complexType name="stableType">
+    <xsd:sequence>
+      <xsd:element name="label" type="xsd:string"><xsd:annotation><xsd:documentation>Label</xsd:documentation></xsd:annotation></xsd:element>
+      <xsd:element name="inner" type="stableInnerType"><xsd:annotation><xsd:documentation>Inner</xsd:documentation></xsd:annotation></xsd:element>
+    </xsd:sequence>
+  </xsd:complexType>
+  <xsd:complexType name="stableInnerType">
+    <xsd:choice>
+      <xsd:element name="value" type="xsd:double"><xsd:annotation><xsd:documentation>Value</xsd:documentation></xsd:annotation></xsd:element>
+      <xsd:element name="text" type="xsd:string"><xsd:annotation><xsd:documentation>Text</xsd:documentation></xsd:annotation></xsd:element>
+    </xsd:choice>
   </xsd:complexType>
 </xsd:schema>

@@ -14,7 +14,7 @@ HEAD = ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
         "<title>{title}</title></head><body>\n")
 
 
-def _pooled(tree: dict) -> tuple[dict, list]:
+def _pooled(tree: dict, skeleton: dict | None = None) -> tuple[dict, list, dict]:
     """Copy of the tree whose repeated texts (documentation, attribute lists) are replaced
     by indices into one pool. A type used in many places repeats them at every place."""
     pool: list = []
@@ -35,7 +35,12 @@ def _pooled(tree: dict) -> tuple[dict, list]:
         r["k"] = [walk(c) for c in n["k"]]
         return r
 
-    return walk(tree), pool
+    pooled = walk(tree)
+    # the skeleton's texts go into the same pool; its group maps too
+    sk = {t: {**({"gc": ref(v["gc"])} if "gc" in v else {}),
+              "k": [[n, ty, o, ref(d) if d else None, gp, h] for n, ty, o, d, gp, h in v["k"]]}
+          for t, v in (skeleton or {}).items()}
+    return pooled, pool, sk
 
 
 def viewer_payload(result: dict) -> dict:
@@ -45,7 +50,7 @@ def viewer_payload(result: dict) -> dict:
         if inner:
             tc[name] = inner
     t, p = result["types"], result["paths"]
-    tree, pool = _pooled(result["tree"])
+    tree, pool, skeleton = _pooled(result["tree"], result.get("skeleton"))
     notes = {}
     for e in result.get("typeMap", []):
         for o in e["old"]:
@@ -59,6 +64,7 @@ def viewer_payload(result: dict) -> dict:
         "hot": result["hotspots"],
         "typeChanges": tc,
         "typeLabels": result.get("typeLabels", {}),
+        "skeleton": skeleton,
         "enumOld": result.get("enumerations", {}).get("old", {}),
         "enumNew": result.get("enumerations", {}).get("new", {}),
         "stats": {"typesAdded": len(t["added"]), "typesRemoved": len(t["removed"]),

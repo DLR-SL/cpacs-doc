@@ -44,7 +44,6 @@ def diff(old_path: Path, new_path: Path, out: Path, *, old_label: str | None = N
     decisions = renames.load([renames_path.read_text(encoding="utf-8")] if renames_path.exists() else [])
     tree = treediff.merge(m_old, m_new, decisions)
     types = typediff.diff_types(m_old, m_new)
-    treediff.mark_inline_types(tree, types, m_old, m_new)
     counts = compat.annotate(tree, types)
     result = {
         "meta": {"old": old_label or _label(old_path), "new": new_label or _label(new_path),
@@ -58,6 +57,7 @@ def diff(old_path: Path, new_path: Path, out: Path, *, old_label: str | None = N
         "renames": output.collect_renames(tree),
         "moves": output.collect_moves(tree),
         "typeLabels": treediff.type_labels(m_old, m_new),
+        "skeleton": treediff.skeleton(m_new),
         "enumerations": {"old": treediff.enumerations(m_old), "new": treediff.enumerations(m_new)},
         "tree": tree,
     }

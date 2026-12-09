@@ -216,8 +216,6 @@ def test_a_changed_inline_type_changes_its_element(pair):
     # An inline type belongs to one element, so a change inside it is that element's change;
     # a named type's change stays with the type (Changed types), as before.
     tree = treediff.merge(*pair)
-    types = typediff.diff_types(*pair)
-    treediff.mark_inline_types(tree, types, pair[0], pair[1])
     side = node(tree, "/caseA/side")
     assert side["s"] == "mod" and side["it"] is True
     assert node(tree, "/caseA/note")["s"] == "doc"
@@ -235,3 +233,13 @@ def test_viewer_gets_the_allowed_values(tmp_path):
     p = output.viewer_payload(result)
     assert p["enumOld"]["caseType/side"] == ["inner", "outer"]
     assert p["enumNew"]["caseType/side"] == ["inner", "outer", "both"]
+
+
+def test_unchanged_subtrees_are_left_out_but_their_types_are_kept(pair):
+    stable = node(treediff.merge(*pair), "/stable")
+    assert (stable["s"], stable["k"], stable["h"]) == ("same", [], 4)
+    sk = treediff.skeleton(pair[1])
+    assert [c[0] for c in sk["stableType"]["k"]] == ["label", "inner"]
+    assert sk["stableType"]["k"][1][5] == 2          # nodes below inner
+    assert sk["stableInnerType"]["gc"]["0"] == "choice"
+    assert {c[4] for c in sk["stableInnerType"]["k"]} == {"0"}

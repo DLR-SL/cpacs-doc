@@ -123,27 +123,47 @@ def type_labels(old_model: dict, new_model: dict) -> dict:
 _INLINE_OWN = ("kind", "base", "derivation", "compositor", "facet")
 
 
-def mark_inline_types(tree: dict, types_diff: dict, old_model: dict, new_model: dict) -> None:
-    """An anonymous type belongs to one element, so a change inside it is that element's change.
+def _inline_changes(old_model: dict, new_model: dict) -> tuple[set, set]:
+    """Anonymous types present on both sides whose own content changed, and those whose
+    documentation alone changed. An anonymous type belongs to one element, so such a change
+    is that element's change; named types stay with Changed types."""
+    from .typediff import compare_type
+    ta, tb = old_model.get("types", {}), new_model.get("types", {})
+    own, doc = set(), set()
+    for name in ta.keys() & tb.keys():
+        if not (ta[name].get("anonymous") and tb[name].get("anonymous")):
+            continue
+        ch = compare_type(ta[name], tb[name])
+        if any(c["what"] in _INLINE_OWN for c in ch):
+            own.add(name)
+        elif any(c["what"] == "documentation" and "member" not in c for c in ch):
+            doc.add(name)
+    return own, doc
 
-    Sets ``s`` to ``mod`` (``doc`` for documentation only) and ``it`` (inline type changed) on
-    unchanged nodes whose anonymous type changed. Named types stay with Changed types.
+
+def skeleton(model: dict) -> dict:
+    """Children of every type as the instance tree has them, once per type.
+
+    Unchanged subtrees are not in the merged tree; the viewer grows them from this when
+    they are opened. Each child is ``[name, type, cardinality, documentation, group, below]``;
+    ``gc`` holds the compositors as in the tree.
     """
-    anonymous = {n for m in (old_model, new_model) for n, t in m.get("types", {}).items()
-                 if t.get("anonymous")}
-    changed = types_diff.get("changed", {})
+    out: dict = {}
 
     def walk(n):
-        ch = changed.get(n["t"]) if n["t"] in anonymous else None
-        if ch and n["s"] in ("same", "doc"):
-            if any(c["what"] in _INLINE_OWN for c in ch):
-                n["s"], n["it"] = "mod", True
-            elif n["s"] == "same" and any(c["what"] == "documentation" and "member" not in c for c in ch):
-                n["s"] = "doc"
-        for k in n["k"]:
-            walk(k)
+        t = n["type"]
+        known = out.get(t)
+        if known is None or len(known["k"]) < len(n["kids"]):
+            out[t] = {"k": [[k["name"], k["type"], occ(k), k["doc"][:400], n["where"].get(k["name"], "0"),
+                             _count(k) - 1] for k in n["kids"]]}
+            if n["comps"]:
+                out[t]["gc"] = n["comps"]
+        if known is None:
+            for k in n["kids"]:
+                walk(k)
 
-    walk(tree)
+    walk(_tree(model))
+    return {t: v for t, v in out.items() if v["k"]}
 
 
 def enumerations(model: dict) -> dict:
@@ -272,15 +292,20 @@ def _pair_renames(kids: list[dict], parent_type: str | None, decisions) -> None:
 def merge(old_model: dict, new_model: dict, decisions=None) -> dict:
     """``decisions``: a :class:`renames.Decisions` or None (heuristics only)."""
 
+    inline_own, inline_doc = _inline_changes(old_model, new_model)
+
     def merge_node(a, b):
         if a is None:
             return _whole(b, "add")
         if b is None:
             return _whole(a, "del")
         r = _node(b, "same", a)
-        if "ot" in r or "oo" in r or any(x["s"] != "doc" for x in r.get("at", [])):
+        same_inline = a["type"] == b["type"]
+        if same_inline and b["type"] in inline_own:
+            r["it"] = True
+        if "ot" in r or "oo" in r or "it" in r or any(x["s"] != "doc" for x in r.get("at", [])):
             r["s"] = "mod"
-        elif "od" in r or r.get("at"):
+        elif "od" in r or r.get("at") or (same_inline and b["type"] in inline_doc):
             r["s"] = "doc"
         ka = {c["name"]: c for c in a["kids"]}
         kb = {c["name"]: c for c in b["kids"]}
