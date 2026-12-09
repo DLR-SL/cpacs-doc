@@ -157,7 +157,7 @@ kbd { font: 11px var(--face-code); padding: 1px 5px; border: 1px solid var(--lin
 .detail dt:empty { display: none; }
 .detail dd { margin: 3px 0 0; overflow-wrap: anywhere; }
 .detail dd.mono { font-size: 12.5px; }
-.detail .attr, .detail .inside { font-family: var(--face-code); font-size: 12px; padding: 2px 0; }
+.detail .attr, .detail .inside, .detail .enum { font-family: var(--face-code); font-size: 12px; padding: 2px 0; }
 .reasons { margin: 6px 0 0; padding-left: 1.1em; }
 .reasons li + li { margin-top: 3px; }
 .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; white-space: nowrap; }
@@ -521,6 +521,23 @@ svg.dg { display: block; font-family: var(--face-text); }
   // Only for display; matching and lookups keep the real name.
   var LABELS = D.typeLabels || {};
   function tl(t) { return t && LABELS[t] || t; }
+  // The allowed values of the node's type, old against new: added ones with +, removed
+  // ones with − and struck through (never by colour alone).
+  function allowedValues(n) {
+    var EO = D.enumOld || {}, EN = D.enumNew || {};
+    var nv = n.s === "del" ? null : EN[n.t], ov = n.s === "add" ? null : EO[n.ot || n.t];
+    if (!nv && !ov) return "";
+    var both = nv && ov, rows = [];
+    (nv || ov).forEach(function (v) {
+      rows.push(both && ov.indexOf(v) < 0
+        ? '<div class="enum"><span class="k-add">+</span> ' + esc(v) + "</div>"
+        : '<div class="enum">' + esc(v) + "</div>");
+    });
+    if (both) ov.forEach(function (v) {
+      if (nv.indexOf(v) < 0) rows.push('<div class="enum"><span class="k-del">−</span> <del>' + esc(v) + "</del></div>");
+    });
+    return '<dt>Allowed values</dt><dd class="mono">' + rows.join("") + "</dd>";
+  }
   function look(n, side) {
     // what a node shows on a side: its type, cardinality, struck old type, status
     if (side === "old") return { t: tl(n.ot || n.t), o: n.oo || n.o, ot: null, oo: null, s: n.s === "add" ? "same" : n.s };
@@ -983,6 +1000,7 @@ svg.dg { display: block; font-family: var(--face-text); }
     h += "<dt>Cardinality</dt><dd class=\"mono\">" + (n.oo ? "<del>" + esc(n.oo) + "</del> → " : "") + esc(n.o) + "</dd>";
     var tc = D.typeChanges[n.t];
     if (tc && tc.length) h += "<dt>Inside the type</dt><dd>" + tc.map(function (s) { return '<div class="inside">' + esc(s) + "</div>"; }).join("") + "</dd>";
+    h += allowedValues(n);
     if (n.k.length && n.s !== "add" && n.s !== "del") { var t = tally(n); h += '<dt>Below</dt><dd><span class="k-add">+' + t.add + '</span> <span class="k-del">−' + t.del + '</span> <span class="k-mod">~' + t.mod + "</span></dd>"; }
     if (n.od !== undefined) h += "<dt>Documentation</dt><dd>" + wordDiff(n.od || "", n.d || "") + "</dd>";
     else if (n.d) h += "<dt>Documentation</dt><dd>" + esc(n.d) + "</dd>";

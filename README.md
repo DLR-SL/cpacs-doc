@@ -288,6 +288,10 @@ places. A bar at the top shows what the changes mean for existing files
 (breaking, to review, compatible) and sets the filter; the details of the selected
 node stand beside the diagram. The arrow keys walk the diagram as in the viewer;
 Shift+Home goes to the root, Escape goes back step by step.
+An element with an inline (anonymous) type is labelled with the type's base, as
+in the documentation, and a change inside that type — say a new enumeration
+value — marks the element itself as changed. The details list the allowed values
+of the node's type, new ones with `+`, removed ones with `−` and struck through.
 
 Every change is classified from the view of an existing file: *breaking* when a
 file valid against the old schema can be invalid against the new one (removed,

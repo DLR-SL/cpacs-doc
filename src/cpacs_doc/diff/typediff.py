@@ -96,6 +96,11 @@ def describe(c: dict) -> str:
         return f"- {m} : {c['old']}"
     if w == "documentation":
         return f"~ {m + '.' if m else ''}documentation"
+    if w == "facet" and m == "enumeration":
+        old = [e.get("value") for e in c.get("old") or []]
+        new = [e.get("value") for e in c.get("new") or []]
+        bits = [f"+ {v}" for v in new if v not in old] + [f"− {v}" for v in old if v not in new]
+        return f"~ {m}: " + ", ".join(bits) if bits else f"~ {m}: order"
     if w == "facet":
         return f"~ {m}"
     return f"~ {m + '.' if m else ''}{w}: {c.get('old')} -> {c.get('new')}"

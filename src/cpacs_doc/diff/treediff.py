@@ -118,6 +118,40 @@ def type_labels(old_model: dict, new_model: dict) -> dict:
     return out
 
 
+# Changes of an inline type that its element's box does not show otherwise: members show
+# as child nodes and attributes, their documentation as theirs.
+_INLINE_OWN = ("kind", "base", "derivation", "compositor", "facet")
+
+
+def mark_inline_types(tree: dict, types_diff: dict, old_model: dict, new_model: dict) -> None:
+    """An anonymous type belongs to one element, so a change inside it is that element's change.
+
+    Sets ``s`` to ``mod`` (``doc`` for documentation only) and ``it`` (inline type changed) on
+    unchanged nodes whose anonymous type changed. Named types stay with Changed types.
+    """
+    anonymous = {n for m in (old_model, new_model) for n, t in m.get("types", {}).items()
+                 if t.get("anonymous")}
+    changed = types_diff.get("changed", {})
+
+    def walk(n):
+        ch = changed.get(n["t"]) if n["t"] in anonymous else None
+        if ch and n["s"] in ("same", "doc"):
+            if any(c["what"] in _INLINE_OWN for c in ch):
+                n["s"], n["it"] = "mod", True
+            elif n["s"] == "same" and any(c["what"] == "documentation" and "member" not in c for c in ch):
+                n["s"] = "doc"
+        for k in n["k"]:
+            walk(k)
+
+    walk(tree)
+
+
+def enumerations(model: dict) -> dict:
+    """Allowed values per type that has an enumeration."""
+    return {n: [e["value"] for e in t["enumeration"]]
+            for n, t in model.get("types", {}).items() if t.get("enumeration")}
+
+
 def occ(x: dict) -> str:
     lo = 1 if x["min"] is None else x["min"]
     hi = x["max"]  # the model writes unbounded as null

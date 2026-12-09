@@ -210,3 +210,28 @@ def test_viewer_gets_the_type_labels(tmp_path):
     result = run.diff(FIX / "old.xsd", FIX / "new.xsd", tmp_path)
     assert result["typeLabels"]["caseType/side"] == "xsd:string"
     assert output.viewer_payload(result)["typeLabels"] == result["typeLabels"]
+
+
+def test_a_changed_inline_type_changes_its_element(pair):
+    # An inline type belongs to one element, so a change inside it is that element's change;
+    # a named type's change stays with the type (Changed types), as before.
+    tree = treediff.merge(*pair)
+    types = typediff.diff_types(*pair)
+    treediff.mark_inline_types(tree, types, pair[0], pair[1])
+    side = node(tree, "/caseA/side")
+    assert side["s"] == "mod" and side["it"] is True
+    assert node(tree, "/caseA/note")["s"] == "doc"
+
+
+def test_enumeration_change_names_the_values():
+    c = {"what": "facet", "member": "enumeration",
+         "old": [{"value": "inner"}, {"value": "outer"}, {"value": "x"}],
+         "new": [{"value": "inner"}, {"value": "outer"}, {"value": "both"}]}
+    assert typediff.describe(c) == "~ enumeration: + both, − x"
+
+
+def test_viewer_gets_the_allowed_values(tmp_path):
+    result = run.diff(FIX / "old.xsd", FIX / "new.xsd", tmp_path)
+    p = output.viewer_payload(result)
+    assert p["enumOld"]["caseType/side"] == ["inner", "outer"]
+    assert p["enumNew"]["caseType/side"] == ["inner", "outer", "both"]

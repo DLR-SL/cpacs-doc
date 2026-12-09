@@ -59,6 +59,8 @@ def viewer_payload(result: dict) -> dict:
         "hot": result["hotspots"],
         "typeChanges": tc,
         "typeLabels": result.get("typeLabels", {}),
+        "enumOld": result.get("enumerations", {}).get("old", {}),
+        "enumNew": result.get("enumerations", {}).get("new", {}),
         "stats": {"typesAdded": len(t["added"]), "typesRemoved": len(t["removed"]),
                   "typesChanged": len(t["changed"]), "pathsAdded": p["add"],
                   "pathsRemoved": p["del"], "pathsChanged": p["mod"], "pathsDoc": p["doc"],

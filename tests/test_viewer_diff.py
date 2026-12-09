@@ -47,3 +47,15 @@ def test_an_anonymous_type_is_labelled_with_its_base(browser, diff_page):
     )
     assert "xsd:string" in types
     assert not any("/" in t for t in types)
+
+
+def test_allowed_values_show_what_came_and_went(browser, diff_page):
+    browser.open(diff_page + "#node-cpacs--caseA--side")
+    browser.wait_for(f"return ({DETAIL}).indexOf('Allowed values') >= 0;", "the values")
+    rows = browser.evaluate(
+        "return Array.from(document.querySelectorAll('#detail .enum'))"
+        ".map(function (r) { return r.textContent; });"
+    )
+    assert rows == ["inner", "outer", "+ both"]
+    # the box is marked as changed, not left plain
+    assert "changed" in browser.evaluate(f"return {DETAIL};")
