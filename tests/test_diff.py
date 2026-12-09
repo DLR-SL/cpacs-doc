@@ -182,3 +182,14 @@ def test_cli_writes_the_four_files(tmp_path, capsys):
 
 def test_cli_diff_missing_file(tmp_path):
     assert cli.main(["diff", str(tmp_path / "nope.xsd"), str(FIX / "new.xsd")]) == 2
+
+
+def test_unbounded_occurrence():
+    # The model writes maxOccurs="unbounded" as null; an absent key means the default 1.
+    decl = {"r": {"name": "r", "type": "rT", "minOccurs": 1, "maxOccurs": 1},
+            "m": {"name": "m", "type": "mT", "minOccurs": 1, "maxOccurs": None},
+            "o": {"name": "o", "type": "oT"}}
+    model = {"declarations": decl, "types": {},
+             "tree": {"d": "r", "children": [{"d": "m"}, {"d": "o"}]}}
+    root = treediff._tree(model)
+    assert [treediff.occ(k) for k in root["kids"]] == ["1..∞", "1..1"]

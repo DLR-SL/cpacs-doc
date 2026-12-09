@@ -74,7 +74,7 @@ def _tree(model: dict) -> dict:
         if t not in cache:
             cache[t] = (_attributes(types, t), *_groups(types, t))
         attrs, comps, where = cache[t]
-        return {"name": d["name"], "type": t, "min": d.get("minOccurs"), "max": d.get("maxOccurs"),
+        return {"name": d["name"], "type": t, "min": d.get("minOccurs"), "max": d.get("maxOccurs", 1),
                 "doc": doc.get("text") or doc.get("summary") or "", "attrs": attrs,
                 "comps": comps, "where": where,
                 "kids": [conv(c) for c in n.get("children", [])]}
@@ -105,8 +105,8 @@ def attribute_changes(old: dict, new: dict) -> list[dict]:
 
 def occ(x: dict) -> str:
     lo = 1 if x["min"] is None else x["min"]
-    hi = x["max"]
-    hi = 1 if hi is None else ("∞" if hi in ("unbounded", -1) else hi)
+    hi = x["max"]  # the model writes unbounded as null
+    hi = "∞" if hi in (None, "unbounded", -1) else hi
     return f"{lo}..{hi}"
 
 
