@@ -154,7 +154,7 @@ def skeleton(model: dict) -> dict:
         t = n["type"]
         known = out.get(t)
         if known is None or len(known["k"]) < len(n["kids"]):
-            out[t] = {"k": [[k["name"], k["type"], occ(k), k["doc"][:400], n["where"].get(k["name"], "0"),
+            out[t] = {"k": [[k["name"], k["type"], occ(k), k["doc"], n["where"].get(k["name"], "0"),
                              _count(k) - 1] for k in n["kids"]]}
             if n["comps"]:
                 out[t]["gc"] = n["comps"]
@@ -183,17 +183,17 @@ def _count(n: dict) -> int:
     return 1 + sum(_count(c) for c in n["kids"])
 
 
-def _node(x, status, old=None, doc_len=400):
+def _node(x, status, old=None):
     r = {"n": x["name"], "t": x["type"], "o": occ(x), "s": status, "k": []}
     if x["doc"]:
-        r["d"] = x["doc"][:doc_len]
+        r["d"] = x["doc"]
     if old is not None:
         if old["type"] != x["type"]:
             r["ot"] = old["type"]
         if occ(old) != occ(x):
             r["oo"] = occ(old)
         if old["doc"] != x["doc"]:
-            r["od"] = old["doc"][:doc_len]
+            r["od"] = old["doc"]
         at = attribute_changes(old.get("attrs", {}), x.get("attrs", {}))
         if at:
             r["at"] = at

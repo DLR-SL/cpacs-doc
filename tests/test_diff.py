@@ -243,3 +243,11 @@ def test_unchanged_subtrees_are_left_out_but_their_types_are_kept(pair):
     assert sk["stableType"]["k"][1][5] == 2          # nodes below inner
     assert sk["stableInnerType"]["gc"]["0"] == "choice"
     assert {c[4] for c in sk["stableInnerType"]["k"]} == {"0"}
+
+
+def test_documentation_is_kept_whole():
+    text = "word " * 200
+    x = {"name": "n", "type": "t", "min": 1, "max": 1, "doc": text, "kids": [], "attrs": {}}
+    old = x | {"doc": text + "more"}
+    r = treediff._node(x, "same", old)
+    assert r["d"] == text and r["od"] == text + "more"
