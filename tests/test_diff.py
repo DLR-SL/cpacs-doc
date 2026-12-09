@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from cpacs_doc import cli
-from cpacs_doc.diff import renames, run, treediff, typediff
+from cpacs_doc.diff import output, renames, run, treediff, typediff
 
 FIX = Path(__file__).parent / "fixtures" / "diff"
 
@@ -193,3 +193,20 @@ def test_unbounded_occurrence():
              "tree": {"d": "r", "children": [{"d": "m"}, {"d": "o"}]}}
     root = treediff._tree(model)
     assert [treediff.occ(k) for k in root["kids"]] == ["1..∞", "1..1"]
+
+
+def test_anonymous_type_is_labelled_with_its_base(pair):
+    # As in the documentation: the synthetic name says where the type was declared,
+    # the base says what may be written there.
+    labels = treediff.type_labels(*pair)
+    assert labels["caseType/side"] == "xsd:string"
+    side = node(treediff.merge(*pair), "/caseA/side")
+    assert side["t"] == "caseType/side"  # matching still uses the real name
+    changes = typediff.diff_types(*pair)["changed"]["caseType/side"]
+    assert changes[0]["what"] == "facet" and changes[0]["member"] == "enumeration"
+
+
+def test_viewer_gets_the_type_labels(tmp_path):
+    result = run.diff(FIX / "old.xsd", FIX / "new.xsd", tmp_path)
+    assert result["typeLabels"]["caseType/side"] == "xsd:string"
+    assert output.viewer_payload(result)["typeLabels"] == result["typeLabels"]

@@ -58,6 +58,7 @@ def viewer_payload(result: dict) -> dict:
         "pool": pool,
         "hot": result["hotspots"],
         "typeChanges": tc,
+        "typeLabels": result.get("typeLabels", {}),
         "stats": {"typesAdded": len(t["added"]), "typesRemoved": len(t["removed"]),
                   "typesChanged": len(t["changed"]), "pathsAdded": p["add"],
                   "pathsRemoved": p["del"], "pathsChanged": p["mod"], "pathsDoc": p["doc"],

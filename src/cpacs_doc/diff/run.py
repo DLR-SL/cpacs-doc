@@ -56,6 +56,7 @@ def diff(old_path: Path, new_path: Path, out: Path, *, old_label: str | None = N
         "hotspots": treediff.hotspots(tree),
         "renames": output.collect_renames(tree),
         "moves": output.collect_moves(tree),
+        "typeLabels": treediff.type_labels(m_old, m_new),
         "tree": tree,
     }
     out.mkdir(parents=True, exist_ok=True)

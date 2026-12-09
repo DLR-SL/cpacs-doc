@@ -109,6 +109,7 @@ kbd { font: 11px var(--face-code); padding: 1px 5px; border: 1px solid var(--lin
 .hot + .hot { border-top: 1px solid var(--line); }
 .hot:hover { background: var(--field); }
 .hot.on { background: var(--paper); border-left-color: var(--trail); }
+.detail .inline { font-family: var(--face-text); color: var(--ink-soft); font-size: 12px; }
 .hot .t { display: block; font-family: var(--face-code); font-size: 12.5px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
 .hot .n { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 3px; font-family: var(--face-code); font-size: 12px; }
 .hot .n .brk { color: var(--del); font-weight: 700; }
@@ -515,11 +516,17 @@ svg.dg { display: block; font-family: var(--face-text); }
     if (!expanded.has(n.id)) return [];
     return n.k.filter(function (c) { return onSide(c, side) && (showCtx && !minCx || changed(c)) && passes(c); });
   }
+  // An anonymous type is labelled with its base, as in the documentation: its synthetic
+  // name (ownerType/element) says where it was declared, the base what may be written there.
+  // Only for display; matching and lookups keep the real name.
+  var LABELS = D.typeLabels || {};
+  function tl(t) { return t && LABELS[t] || t; }
   function look(n, side) {
     // what a node shows on a side: its type, cardinality, struck old type, status
-    if (side === "old") return { t: n.ot || n.t, o: n.oo || n.o, ot: null, oo: null, s: n.s === "add" ? "same" : n.s };
-    if (side === "new") return { t: n.t, o: n.o, ot: null, oo: null, s: n.s === "del" ? "same" : n.s };
-    return { t: n.t, o: n.o, ot: n.ot, oo: n.oo, s: n.s };
+    if (side === "old") return { t: tl(n.ot || n.t), o: n.oo || n.o, ot: null, oo: null, s: n.s === "add" ? "same" : n.s };
+    if (side === "new") return { t: tl(n.t), o: n.o, ot: null, oo: null, s: n.s === "del" ? "same" : n.s };
+    var t = tl(n.t), ot = n.ot && tl(n.ot);
+    return { t: t, o: n.o, ot: ot === t ? null : ot, oo: n.oo, s: n.s };
   }
   /* The merged diagram, laid out as cpacs-doc lays out its own (after
    * XSDDiagram): a box stands at the top of its subtree, children start just past
@@ -968,7 +975,9 @@ svg.dg { display: block; font-family: var(--face-text); }
         return '<div class="attr"><span class="k-' + a.s + '">' + AS[a.s] + "</span> @" + esc(a.n) + "  " + bits.filter(Boolean).join(", ") + "</div>";
       }).join("") + "</dd>";
     }
-    h += "<dt>Type</dt><dd class=\"mono\">" + (n.ot ? "<del>" + wordBreaks(n.ot) + "</del> → " : "") + wordBreaks(n.t || "–") + "</dd>";
+    var ty = tl(n.t), oty = n.ot && tl(n.ot);
+    h += "<dt>Type</dt><dd class=\"mono\">" + (oty && oty !== ty ? "<del>" + wordBreaks(oty) + "</del> → " : "") + wordBreaks(ty || "–") +
+      (LABELS[n.t] ? ' <span class="inline">inline type</span>' : "") + "</dd>";
     var tn = n.ot && D.typeNotes && D.typeNotes[n.ot + ">" + n.t];
     if (tn) h += "<dt></dt><dd class=\"note\">" + wordBreaks(tn) + "</dd>";
     h += "<dt>Cardinality</dt><dd class=\"mono\">" + (n.oo ? "<del>" + esc(n.oo) + "</del> → " : "") + esc(n.o) + "</dd>";

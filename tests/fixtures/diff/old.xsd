@@ -20,6 +20,7 @@
       <xsd:element name="refPoint" type="pointType"><xsd:annotation><xsd:documentation>Reference point</xsd:documentation></xsd:annotation></xsd:element>
       <xsd:element name="mass" type="xsd:string"><xsd:annotation><xsd:documentation>Mass</xsd:documentation></xsd:annotation></xsd:element>
       <xsd:element name="note" type="xsd:string"><xsd:annotation><xsd:documentation>Old text</xsd:documentation></xsd:annotation></xsd:element>
+      <xsd:element name="side" minOccurs="0"><xsd:annotation><xsd:documentation>Side</xsd:documentation></xsd:annotation><xsd:simpleType><xsd:restriction base="xsd:string"><xsd:enumeration value="inner"/><xsd:enumeration value="outer"/></xsd:restriction></xsd:simpleType></xsd:element>
     </xsd:sequence>
     <xsd:attribute name="uID" type="xsd:ID" use="optional"><xsd:annotation><xsd:documentation>uID</xsd:documentation></xsd:annotation></xsd:attribute>
     <xsd:attribute name="legacyAttr" type="xsd:string" use="optional"><xsd:annotation><xsd:documentation>legacyAttr</xsd:documentation></xsd:annotation></xsd:attribute>

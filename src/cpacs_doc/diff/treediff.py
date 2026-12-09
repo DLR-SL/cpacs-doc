@@ -103,6 +103,21 @@ def attribute_changes(old: dict, new: dict) -> list[dict]:
     return out
 
 
+def type_labels(old_model: dict, new_model: dict) -> dict:
+    """Display label of each anonymous type that has a base: the base.
+
+    As in the documentation: the synthetic name (``ownerType/element``) says where the type
+    was declared, which the box it sits in has just said; the base says what may be written
+    there. Matching keeps using the real name.
+    """
+    out = {}
+    for model in (old_model, new_model):
+        for name, t in model.get("types", {}).items():
+            if t.get("anonymous") and t.get("base"):
+                out[name] = t["base"]
+    return out
+
+
 def occ(x: dict) -> str:
     lo = 1 if x["min"] is None else x["min"]
     hi = x["max"]  # the model writes unbounded as null
